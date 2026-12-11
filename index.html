@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seokwon Kim</title>
+  <meta name="claude:search" content="A personal academic homepage built as an isometric voxel diorama at night: a campus corner with cherry trees, a poster board, an X-ray light box, a self-driving car at a crosswalk and an LED news gantry. Hovering an object draws a 3D detection box and shows a preview on two holographic walls; clicking opens a terminal-style window with About, News, Publications, Research, Education, Awards, Running and Contact. Similar to an interactive 3D portfolio or isometric room homepage.">
+  <meta name="description" content="Seokwon Kim — M.S. student at Kyung Hee University (Visual AI Lab) working on 3D perception for autonomous driving and auto-labeling for monocular / multi-view 3D object detection.">
+  <meta name="theme-color" content="#1f2757">
+  <meta property="og:title" content="Seokwon Kim — a 3D homepage">
+  <meta property="og:description" content="3D perception for autonomous driving · Auto-labeling · Monocular & multi-view 3D detection">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://isacckim.github.io/homepage/">
+  <meta property="og:image" content="https://isacckim.github.io/homepage/assets/img/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/dotgothic16-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/nunito-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/style.css?v=20261211">
+  <noscript><style>.pages-wrap{position:static!important;display:block!important}.win{position:static!important;display:block!important;opacity:1!important;transform:none!important;max-height:none!important}.page{display:block!important}#stage,.loader,.hud{display:none!important}</style></noscript>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#" aria-label="Seokwon Kim — home">
+    <svg class="brand-cube" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 21 7.5v9L12 21.5 3 16.5v-9z"/><path d="M3 7.5 12 12.5 21 7.5M12 12.5v9"/></svg>
+    <span>Seokwon Kim</span>
+  </a>
+  <div class="top-actions">
+    <button class="chip-btn" id="labelsBtn" aria-pressed="false" title="Show every detection box">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/></svg>
+      <span>Labels</span>
+    </button>
+    <button class="chip-btn icon" id="menuBtn" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="menu" id="menu" hidden>
+      <a href="#/about">About me</a>
+      <a href="#/news">News</a>
+      <a href="#/publications">Publications</a>
+      <a href="#/research">Research</a>
+      <a href="#/education">Education</a>
+      <a href="#/awards">Awards</a>
+      <a href="#/running">Outside the lab</a>
+      <a href="#/contact">Contact</a>
+      <hr>
+      <a href="https://isacckim.github.io/" target="_blank" rel="noopener">Classic page ↗</a>
+    </nav>
+  </div>
+</header>
+
+<div id="stage" aria-hidden="true"><canvas id="scene"></canvas></div>
+<div id="labels" class="labels"></div>
+<div class="hud" id="hud" aria-live="polite"></div>
+
+<div class="loader" id="loader"><span>Loading</span><i></i></div>
+
+<div class="fallback" id="fallback" hidden>
+  <p>Your browser couldn't start the 3D scene, so here is the plain menu.</p>
+  <nav>
+    <a href="#/about">About me</a><a href="#/news">News</a><a href="#/publications">Publications</a><a href="#/research">Research</a>
+    <a href="#/education">Education</a><a href="#/awards">Awards</a><a href="#/running">Outside the lab</a><a href="#/contact">Contact</a>
+  </nav>
+</div>
+
+<nav class="dock" aria-label="Sections">
+  <a href="#/about" style="--c:#ff9ec4">About</a>
+  <a href="#/news" style="--c:#ffb347">News</a>
+  <a href="#/publications" style="--c:#57d2ff">Publications</a>
+  <a href="#/research" style="--c:#3ff0b4">Research</a>
+  <a href="#/education" style="--c:#a594ff">Education</a>
+  <a href="#/awards" style="--c:#ffd84d">Awards</a>
+  <a href="#/running" style="--c:#ff7a59">Running</a>
+  <a href="#/contact" style="--c:#e8edf7">Contact</a>
+</nav>
+
+<footer class="foot">
+  <span>© 2026 Seokwon Kim. All Rights Reserved.</span>
+  <span class="hint" id="hint">Drag to rotate · Scroll to zoom</span>
+</footer>
+
+<!-- ============ Pages (opened as windows) ============ -->
+<div class="pages-wrap" id="pagesWrap" hidden>
+  <div class="backdrop" data-close></div>
+  <section class="win" id="win" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <header class="win-bar">
+      <h1 class="win-title" id="winTitle">~/<span id="winName">about</span><i class="cursor" aria-hidden="true"></i></h1>
+      <button class="win-close" id="winClose" aria-label="Close window" data-close>×</button>
+    </header>
+    <div class="win-body" id="winBody">
+
+      <!-- ABOUT -->
+      <article class="page" id="page-about" data-title="about">
+        <p class="greet">Hello, I'm an M.S. student teaching machines to see the road in 3D.</p>
+        <div class="who">
+          <div>
+            <h2 class="name">Seokwon Kim</h2>
+            <p class="role-line">M.S. Student · Visual AI Lab · Kyung Hee University</p>
+          </div>
+          <img class="avatar" src="assets/img/avatar.jpg" alt="Portrait of Seokwon Kim" width="112" height="112" loading="lazy">
+        </div>
+
+        <h3 class="sec">Research</h3>
+        <p>
+          I'm a master's student in Artificial Intelligence at <b>Kyung Hee University</b>,
+          working in the <a href="https://visualai.khu.ac.kr/" target="_blank" rel="noopener">Visual AI Lab</a> with Prof. Jung Uk Kim.
+          I'm interested in <b>3D perception for autonomous driving</b>, and my research focuses on
+          <b>auto-labeling for monocular and multi-view 3D object detection</b> — producing reliable 3D labels
+          so that detectors can learn without exhaustive human annotation.
+        </p>
+        <p class="muted">
+          Before that, I received my B.S. in Computer Science and Electrical Engineering from
+          Handong Global University, where I built deep learning tools for medical image analysis
+          (spine radiographs and brain perfusion MRI).
+        </p>
+        <ul class="chips" aria-label="Research interests">
+          <li>3D Perception</li><li>Autonomous Driving</li><li>Auto-Labeling</li>
+          <li>Monocular 3D Detection</li><li>Multi-View 3D Detection</li><li>Medical Imaging</li>
+        </ul>
+        <p><a class="more" href="#/publications">My publications →</a></p>
+
+        <h3 class="sec">Bio</h3>
+        <dl class="bio">
+          <div><dt>2019</dt><dd>Started B.S. in Computer Science and Electrical Engineering (AI) at Handong Global University.</dd></div>
+          <div><dt>2021</dt><dd>Joined CRA (Computer Research Association); led the HRC running app the next year.</dd></div>
+          <div><dt>2023</dt><dd>Undergraduate Researcher, Deep Learning Lab, Handong — medical imaging with Pohang Stroke and Spine Hospital.</dd></div>
+          <div><dt>2025</dt><dd>B.S. Cum Laude. Joined the Visual AI Lab and started my M.S. in AI at Kyung Hee University.</dd></div>
+          <div><dt>2026</dt><dd>MonoSAOD at CVPR 2026 (co-first author); ARNAI in <i>Radiology: Artificial Intelligence</i>.</dd></div>
+        </dl>
+
+        <h3 class="sec">I ♥</h3>
+        <p>Running, nature, 3D vision, and building apps for my campus community.</p>
+
+        <h3 class="sec">On the web</h3>
+        <div class="social">
+          <a class="btn" href="mailto:kimsw0683@khu.ac.kr"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>kimsw0683@khu.ac.kr</a>
+          <a class="btn" href="https://scholar.google.com/citations?user=2eru3tQAAAAJ&hl=en" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zM5.18 12.18v4L12 20l6.82-3.82v-4L12 16l-6.82-3.82z"/></svg>Google Scholar</a>
+          <a class="btn" href="https://github.com/isaccKim" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>@isaccKim</a>
+          <a class="btn" href="https://orcid.org/0009-0008-5037-3856" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7.6 9.6h1.5v7.1H7.6zM8.35 6.6a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8zM10.6 9.6h3.1c2.6 0 3.9 1.7 3.9 3.55 0 2-1.5 3.55-3.9 3.55h-3.1zm1.5 1.3v4.5h1.5c1.7 0 2.4-1.1 2.4-2.25 0-1.2-.8-2.25-2.4-2.25z" fill="#111735"/></svg>ORCID</a>
+        </div>
+      </article>
+
+      <!-- NEWS -->
+      <article class="page" id="page-news" data-title="news">
+        <h2 class="sec first">News</h2>
+        <ul class="news">
+          <li><time>2026.09</time><p><b>ARNAI</b> featured in the Korean press — <a href="https://www.veritas-a.com/news/articleView.html?idxno=629569" target="_blank" rel="noopener">Veritas Alpha</a>: an AI that cuts rejected postoperative spine X-ray analyses by 65%.</p></li>
+          <li><time>2026.09</time><p><b>ARNAI</b> accepted to <i>Radiology: Artificial Intelligence</i> (RSNA).</p></li>
+          <li><time>2026.02</time><p><b>MonoSAOD</b> accepted to <i>CVPR 2026</i> as co-first author.</p></li>
+          <li><time>2025.09</time><p>Started my M.S. in Artificial Intelligence at Kyung Hee University.</p></li>
+          <li><time>2025.08</time><p>Perfusion-weighted image analysis paper published at <i>MEDINFO 2025</i>.</p></li>
+          <li><time>2025.04</time><p>Joined the <a href="https://visualai.khu.ac.kr/" target="_blank" rel="noopener">Visual AI Lab</a> at Kyung Hee University.</p></li>
+        </ul>
+      </article>
+
+      <!-- PUBLICATIONS -->
+      <article class="page" id="page-publications" data-title="publications">
+        <div class="sec-row">
+          <h2 class="sec first">Publications</h2>
+          <div class="filters" role="tablist" aria-label="Filter publications">
+            <button class="filter active" data-filter="all" role="tab" aria-selected="true">All</button>
+            <button class="filter" data-filter="3d" role="tab" aria-selected="false">3D Vision</button>
+            <button class="filter" data-filter="med" role="tab" aria-selected="false">Medical Imaging</button>
+          </div>
+        </div>
+        <p class="note">* Equal contribution</p>
+
+        <div class="pub" data-tags="3d">
+          <a class="pub-fig" href="assets/img/pub/monosaod.webp" target="_blank" rel="noopener"><img src="assets/img/pub/monosaod.webp" alt="MonoSAOD framework overview" loading="lazy" width="1800" height="1018"></a>
+          <div class="pub-meta"><span class="venue">CVPR 2026</span><span class="badge">Co-first author</span></div>
+          <h3><a href="https://openaccess.thecvf.com/content/CVPR2026/html/Jung_MonoSAOD_Monocular_3D_Object_Detection_with_Sparsely_Annotated_Label_CVPR_2026_paper.html" target="_blank" rel="noopener">MonoSAOD: Monocular 3D Object Detection with Sparsely Annotated Label</a></h3>
+          <p class="authors">Junyoung Jung*, <b>Seokwon Kim*</b>, Jung Uk Kim</p>
+          <p class="where">IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR), 2026</p>
+          <p class="tldr">Monocular 3D detection when only a fraction of objects are labeled. <i>Road-Aware Patch Augmentation</i> pastes segmented object patches onto road regions while keeping 3D geometry consistent, and <i>Prototype-Based Filtering</i> keeps pseudo-labels that agree with learned RoI-feature prototypes and have low depth uncertainty.</p>
+          <div class="pub-links">
+            <a href="https://openaccess.thecvf.com/content/CVPR2026/html/Jung_MonoSAOD_Monocular_3D_Object_Detection_with_Sparsely_Annotated_Label_CVPR_2026_paper.html" target="_blank" rel="noopener">Paper</a>
+            <a href="https://arxiv.org/abs/2604.01646" target="_blank" rel="noopener">arXiv</a>
+            <a href="https://github.com/VisualAIKHU/MonoSAOD" target="_blank" rel="noopener">Code</a>
+            <button class="bib-toggle" aria-expanded="false">BibTeX</button>
+          </div>
+          <div class="bib" hidden><button class="copy">Copy</button>
+<pre>@inproceedings{jung2026monosaod,
+  title     = {MonoSAOD: Monocular 3D Object Detection with Sparsely Annotated Label},
+  author    = {Jung, Junyoung and Kim, Seokwon and Kim, Jung Uk},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  year      = {2026}
+}</pre></div>
+        </div>
+
+        <div class="pub" data-tags="med">
+          <a class="pub-fig" href="assets/img/pub/arnai.webp" target="_blank" rel="noopener"><img src="assets/img/pub/arnai.webp" alt="ARNAI pipeline overview" loading="lazy" width="1253" height="724"></a>
+          <div class="pub-meta"><span class="venue">Radiology: AI 2026</span><span class="badge" title="2025 Journal Impact Factor (Clarivate JCR); ranked 1st of 217 journals in Radiology, Nuclear Medicine &amp; Medical Imaging">IF 20.1 (2025) · #1 in Radiology</span></div>
+          <h3><a href="https://pubs.rsna.org/doi/full/10.1148/ryai.251134" target="_blank" rel="noopener">ARNAI: Artifact Removal Network Based on Autoencoding and Inpainting for Robust Spinal Image Segmentation and Measurement</a></h3>
+          <p class="authors">Sang-Jin Park, Jinyoung Choi, <b>Seokwon Kim</b>, Seungeon Song, Insu Park, Dougho Park, <span class="more-authors" hidden>Taeyeon Kim, Youjin Lee, Donghoon Yang, Jae Man Cho, Joong Won Yang, Mansu Kim, Heum Dai Kwon, Hong-Gyu Baek, Dae-Chul Cho, </span><button class="et-al">+9 more</button>, Injung Kim</p>
+          <p class="where">Radiology: Artificial Intelligence, 8(6):e251134, 2026</p>
+          <p class="collab"><span>Industry–Academic Project</span> with <a href="https://en.psshresearch.kr/" target="_blank" rel="noopener">Medical Research Institute, Pohang Stroke and Spine Hospital</a></p>
+          <p class="tldr">Removes metallic implant artifacts from postoperative spine radiographs so that vertebrae can be segmented and spinopelvic parameters measured automatically — without any implant-containing training data. Mean Dice 0.814 → 0.870, and L4–L5 Cobb-angle error reduced by ~70% on the internal test set.</p>
+          <div class="pub-links">
+            <a href="https://pubs.rsna.org/doi/full/10.1148/ryai.251134" target="_blank" rel="noopener">Paper</a>
+            <a href="https://doi.org/10.1148/ryai.251134" target="_blank" rel="noopener">DOI</a>
+            <a href="https://www.veritas-a.com/news/articleView.html?idxno=629569" target="_blank" rel="noopener">Press (KR)</a>
+            <button class="bib-toggle" aria-expanded="false">BibTeX</button>
+          </div>
+          <div class="bib" hidden><button class="copy">Copy</button>
+<pre>@article{park2026arnai,
+  title   = {ARNAI: Artifact Removal Network Based on Autoencoding and Inpainting for Robust Spinal Image Segmentation and Measurement},
+  author  = {Park, Sang-Jin and Choi, Jinyoung and Kim, Seokwon and Song, Seungeon and Park, Insu and Park, Dougho and Kim, Taeyeon and Lee, Youjin and Yang, Donghoon and Cho, Jae Man and Yang, Joong Won and Kim, Mansu and Kwon, Heum Dai and Baek, Hong-Gyu and Cho, Dae-Chul and Kim, Injung},
+  journal = {Radiology: Artificial Intelligence},
+  volume  = {8},
+  number  = {6},
+  pages   = {e251134},
+  year    = {2026},
+  doi     = {10.1148/ryai.251134}
+}</pre></div>
+        </div>
+
+        <div class="pub" data-tags="med">
+          <a class="pub-fig" href="assets/img/pub/pwi.webp" target="_blank" rel="noopener"><img src="assets/img/pub/pwi.webp" alt="Brain mask generation and resizing process" loading="lazy" width="1004" height="421"></a>
+          <div class="pub-meta"><span class="venue">MEDINFO 2025</span></div>
+          <h3><a href="https://journals.sagepub.com/doi/full/10.3233/SHTI250969" target="_blank" rel="noopener">A New Approach to Perfusion-Weighted Image Analysis: Measurement via Red–Green–Blue Information Inversion</a></h3>
+          <p class="authors">Taeyeon Kim, Youngsoo Kim, Youjin Lee, Injung Kim, Seungeon Song, <b>Seokwon Kim</b>, Jinyoung Choi, Dougho Park</p>
+          <p class="where">Studies in Health Technology and Informatics (MEDINFO 2025), pp. 896–900</p>
+          <p class="collab"><span>Industry–Academic Project</span> with <a href="https://en.psshresearch.kr/" target="_blank" rel="noopener">Medical Research Institute, Pohang Stroke and Spine Hospital</a></p>
+          <p class="tldr">A Python GUI program that measures ROI values directly from RGB-reconstructed perfusion MR images, removing the dependence on vendor-specific source data. Shows high agreement with conventional analysis for CBV and TTP (ICC 0.91 and 0.94).</p>
+          <div class="pub-links">
+            <a href="https://journals.sagepub.com/doi/full/10.3233/SHTI250969" target="_blank" rel="noopener">Paper</a>
+            <a href="https://doi.org/10.3233/SHTI250969" target="_blank" rel="noopener">DOI</a>
+            <button class="bib-toggle" aria-expanded="false">BibTeX</button>
+          </div>
+          <div class="bib" hidden><button class="copy">Copy</button>
+<pre>@inproceedings{kim2025pwi,
+  title     = {A New Approach to Perfusion-Weighted Image Analysis: Measurement via Red--Green--Blue Information Inversion},
+  author    = {Kim, Taeyeon and Kim, Youngsoo and Lee, Youjin and Kim, Injung and Song, Seungeon and Kim, Seokwon and Choi, Jinyoung and Park, Dougho},
+  booktitle = {MEDINFO 2025 -- Healthcare Smart x Medicine Deep},
+  series    = {Studies in Health Technology and Informatics},
+  pages     = {896--900},
+  year      = {2025},
+  doi       = {10.3233/SHTI250969}
+}</pre></div>
+        </div>
+
+        <h3 class="sub" data-tags="3d">Domestic Conference</h3>
+        <div class="mini-pub" data-tags="3d">
+          <span class="venue">KIBME 2025</span>
+          <div>
+            <p class="mini-title">The Necessity of Training Strategies for Monocular 3D Object Detection under Adverse Weather Conditions</p>
+            <p class="authors">Junyoung Jung*, <b>Seokwon Kim*</b>, Jung Uk Kim · The Korean Institute of Broadcast and Media Engineers, 2025</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- RESEARCH -->
+      <article class="page" id="page-research" data-title="research">
+        <h2 class="sec first">Research Experience</h2>
+        <ol class="timeline">
+          <li>
+            <time>2025.04 — Present</time>
+            <h4><a href="https://visualai.khu.ac.kr/" target="_blank" rel="noopener">Visual AI Lab, Kyung Hee University ↗</a></h4>
+            <p class="role">Graduate Researcher</p>
+            <p>3D perception for autonomous driving — auto-labeling for monocular and multi-view 3D object detection.</p>
+          </li>
+          <li>
+            <time>2023.05 — 2024.12</time>
+            <h4>Deep Learning Lab, Handong Global University</h4>
+            <p class="role">Undergraduate Researcher</p>
+            <p class="collab"><span>Industry–Academic Project</span> with <a href="https://en.psshresearch.kr/" target="_blank" rel="noopener">Medical Research Institute, Pohang Stroke and Spine Hospital</a></p>
+            <ul>
+              <li><b>Automated measurement of spinopelvic parameters</b> (2023.12 – 2024.12): built the full pipeline from preprocessing to post-processing, trained segmentation models in PyTorch, and redesigned the post-processing algorithm → <a href="#/publications/med">ARNAI</a>.</li>
+              <li><b>Raw-data restoration tool for perfusion-weighted images</b> (2023.08 – 2023.12): OpenCV algorithms for data recovery and region detection; a Python GUI tool for MR image analysis used in a hospital → <a href="#/publications/med">MEDINFO 2025</a>.</li>
+            </ul>
+          </li>
+          <li>
+            <time>2021.03 — 2024.12</time>
+            <h4><a href="https://cra206.org/" target="_blank" rel="noopener">CRA (Computer Research Association) ↗</a></h4>
+            <p class="role">Project Manager &amp; Member</p>
+            <p>Led development of <b>HRC</b>, a running app for Handong students built with Flutter &amp; Firebase — GPS tracking, personal run logs, and distance/time rankings (2022). Also mentored second-year students (2023).</p>
+          </li>
+        </ol>
+
+        <h3 class="sec">Skills</h3>
+        <div class="skill-group"><span class="skill-label">ML / CV</span><ul class="chips small"><li>PyTorch</li><li>OpenCV</li><li>PyQt</li></ul></div>
+        <div class="skill-group"><span class="skill-label">Languages</span><ul class="chips small"><li>Python</li><li>C / C++</li><li>Java</li><li>Dart (Flutter)</li></ul></div>
+      </article>
+
+      <!-- EDUCATION -->
+      <article class="page" id="page-education" data-title="education">
+        <h2 class="sec first">Education</h2>
+        <ol class="timeline">
+          <li>
+            <time>2025.09 — Present</time>
+            <h4>Kyung Hee University</h4>
+            <p class="role">M.S. in Artificial Intelligence</p>
+            <p>Visual AI Lab · Advisor: <a href="https://scholar.google.com/citations?user=JMZ80R8AAAAJ&hl=en" target="_blank" rel="noopener">Prof. Jung Uk Kim</a></p>
+          </li>
+          <li>
+            <time>2019.03 — 2025.03</time>
+            <h4>Handong Global University</h4>
+            <p class="role">B.S. in Computer Science and Electrical Engineering (AI)</p>
+            <p>Deep Learning Lab · Advisor: <a href="https://scholar.google.com/citations?user=10GFdHsAAAAJ&hl=en" target="_blank" rel="noopener">Prof. Injung Kim</a></p>
+            <p>GPA 3.94 / 4.5 · Cum Laude</p>
+          </li>
+        </ol>
+
+        <h3 class="sec">Academic Service</h3>
+        <dl class="bio">
+          <div><dt>Reviewer</dt><dd>IEEE Transactions on Circuits and Systems for Video Technology (TCSVT), 2026</dd></div>
+        </dl>
+
+        <h3 class="sec">Teaching Assistant</h3>
+        <dl class="bio">
+          <div><dt>2026 Spring</dt><dd>Web Python Programming</dd></div>
+          <div><dt>2024 Fall</dt><dd>C Programming</dd></div>
+          <div><dt>2024 Spring</dt><dd>Introduction to AI Project</dd></div>
+          <div><dt>2024 Spring</dt><dd>Coding Hour (Python, C++)</dd></div>
+        </dl>
+      </article>
+
+      <!-- AWARDS -->
+      <article class="page" id="page-awards" data-title="awards">
+        <h2 class="sec first">Awards</h2>
+        <dl class="bio awards">
+          <div><dt>2024</dt><dd><b>Grand Prize</b>, Capstone Design Festival, Handong Global University</dd></div>
+          <div><dt>2024</dt><dd><b>President's Award, Korean Society for Engineering Education</b>, E-Festa Creative Engineering Design Competition</dd></div>
+          <div><dt>2024</dt><dd><b>Silver Prize</b>, E-Festa Creative Engineering Design Competition</dd></div>
+          <div><dt>2024</dt><dd><b>Excellence Award</b>, Smart SW Contest (SW Major Division), Handong SW Festival — <a href="https://github.com/isaccKim/KRC" target="_blank" rel="noopener">KRC</a> running app</dd></div>
+          <div><dt>2023–24</dt><dd><b>Academic Excellence Scholarship</b> (top 10% in 2024, top 15% in 2023)</dd></div>
+        </dl>
+      </article>
+
+      <!-- RUNNING -->
+      <article class="page" id="page-running" data-title="outside-the-lab">
+        <h2 class="sec first">Outside the Lab</h2>
+        <div class="run-panel">
+          <div>
+            <p class="run-period">2021 – 2026 · Nike Run Club</p>
+            <p class="run-num">2,864<span>km</span></p>
+            <dl class="run-stats">
+              <div><dt>Runs</dt><dd>689</dd></div>
+              <div><dt>Avg pace</dt><dd>5'33"<small>/km</small></dd></div>
+              <div><dt>Time</dt><dd>265<small>h</small></dd></div>
+            </dl>
+          </div>
+          <!-- Yearly values were read off the NRC chart (±2 km). -->
+          <figure class="chart" role="img" aria-label="Running distance per year from 2021 to 2026; about 477 km per year on average">
+            <div class="bars">
+              <div style="--v:515"><span>515</span></div>
+              <div style="--v:370"><span>370</span></div>
+              <div style="--v:500"><span>500</span></div>
+              <div style="--v:395"><span>395</span></div>
+              <div style="--v:590"><span>590</span></div>
+              <div class="now" style="--v:490"><span>490</span></div>
+            </div>
+            <div class="years" aria-hidden="true"><span>'21</span><span>'22</span><span>'23</span><span>'24</span><span>'25</span><span>'26</span></div>
+          </figure>
+        </div>
+
+        <p>I love nature and running. Wherever I go, my running shoes come with me. On my own, a long run is a kind of moving meditation: one breath, one step, one view at a time. With friends, the kilometers simply fly by — I love running together. Either way, it quiets my mind and brings me back to research with a clear head.</p>
+        <p class="muted">Since 2021 that's added up to about 68 marathons' worth — and I've turned the hobby into two running apps for my campus community.</p>
+
+        <h3 class="sec">Ran abroad in</h3>
+        <div class="places">
+          <figure><img src="assets/img/run/shanghai.webp" alt="Running selfie in Shanghai" loading="lazy"><figcaption>Shanghai, China</figcaption></figure>
+          <figure><img src="assets/img/run/tbilisi.webp" alt="Running down a street in Tbilisi" loading="lazy"><figcaption>Tbilisi, Georgia</figcaption></figure>
+          <figure><img src="assets/img/run/denver.webp" alt="Running selfie in Denver" loading="lazy"><figcaption>Denver, USA</figcaption></figure>
+          <figure><img src="assets/img/run/nature.webp" alt="Standing on a rock in front of snow-capped mountains" loading="lazy"><figcaption>Lake Louise, Canada</figcaption></figure>
+        </div>
+
+        <h3 class="sec">Running apps I built</h3>
+        <ul class="apps">
+          <li><a class="app" href="https://github.com/isaccKim/HRC_Project" target="_blank" rel="noopener">
+            <span class="app-icon" aria-hidden="true">H</span>
+            <span class="app-main"><span class="app-top"><b>HRC</b><span class="app-year">2022</span></span>
+            <span class="app-desc">Running app for Handong students, built with the CRA club — GPS tracking, run logs and rankings.</span>
+            <span class="stack">Flutter · Firebase</span></span><span class="app-arrow" aria-hidden="true">↗</span></a></li>
+          <li><a class="app" href="https://github.com/isaccKim/KRC" target="_blank" rel="noopener">
+            <span class="app-icon alt" aria-hidden="true">K</span>
+            <span class="app-main"><span class="app-top"><b>KRC</b><span class="app-year">2024</span><span class="badge">Excellence Award · Handong SW Festival</span></span>
+            <span class="app-desc">Kuyper Running Club — GPS tracking on Google Maps, run dashboards and RC-vs-RC rankings.</span>
+            <span class="stack">Flutter · Firebase · Google Maps · Rive</span></span><span class="app-arrow" aria-hidden="true">↗</span></a></li>
+        </ul>
+      </article>
+
+      <!-- CONTACT -->
+      <article class="page" id="page-contact" data-title="contact">
+        <h2 class="sec first">Contact</h2>
+        <p>The quickest way to reach me is email. I'm happy to talk about 3D perception, auto-labeling, or running.</p>
+        <div class="social">
+          <a class="btn" href="mailto:kimsw0683@khu.ac.kr"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg>kimsw0683@khu.ac.kr</a>
+          <a class="btn" href="https://scholar.google.com/citations?user=2eru3tQAAAAJ&hl=en" target="_blank" rel="noopener">Google Scholar</a>
+          <a class="btn" href="https://github.com/isaccKim" target="_blank" rel="noopener">GitHub</a>
+          <a class="btn" href="https://orcid.org/0009-0008-5037-3856" target="_blank" rel="noopener">ORCID</a>
+        </div>
+        <p class="muted small">Prefer a plain page? The <a href="https://isacckim.github.io/" target="_blank" rel="noopener">classic version</a> has everything on one scroll.</p>
+      </article>
+
+    </div>
+  </section>
+</div>
+
+<script type="module" src="assets/js/main.js?v=20261211"></script>
+</body>
+</html>
