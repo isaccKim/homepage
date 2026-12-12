@@ -4,7 +4,7 @@ import { OBJECTS, WALL_DEFAULT } from './objects.js';
 
 const OFF = (N - 1) / 2;          // grid -> world offset (voxel centres)
 const HALF = N / 2;               // half the tile size in world units
-const WALL_H = 26;
+const WALL_H = 24;
 const BOTTOM = -6.5;
 const BG = 0x1f2757;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -573,7 +573,7 @@ async function init() {
 
   // ---------------- falling petals
   const petals = (() => {
-    const n = reduceMotion ? 0 : 140;
+    const n = 0; // falling petals turned off
     const geo = new THREE.BufferGeometry();
     const p = new Float32Array(n * 3), vel = [];
     const canopies = [[7, 12, 7, 6], [21, 11, 4, 4.5]];
@@ -610,7 +610,7 @@ async function init() {
     const tmp = new THREE.OrthographicCamera(); place(tmp);
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; const v = new THREE.Vector3();
     for (const q of fitPts) { v.copy(q).applyMatrix4(tmp.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
-    const padT = small ? 70 : 76, padB = small ? (h > w * 1.4 ? 170 : 96) : 52, padX = small ? 6 : 40;
+    const padT = small ? 64 : 58, padB = small ? (h > w * 1.4 ? 160 : 90) : 26, padX = small ? 2 : 16;
     const s = Math.max((x1 - x0) / (w - 2 * padX), (y1 - y0) / (h - padT - padB));
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + ((padT - padB) / 2) * s;
     Object.assign(camera, { left: cx - (w * s) / 2, right: cx + (w * s) / 2, top: cy + (h * s) / 2, bottom: cy - (h * s) / 2 });
