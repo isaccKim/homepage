@@ -51,8 +51,13 @@ export const OBJECTS = {
   },
   running: {
     label: 'Running', score: '0.92', color: '#ff7a59', page: 'running',
-    left: { title: ['Outside', 'the lab'], lines: ['2,864 km since 2021', '689 runs, 5\'33"/km'] },
+    left: { title: ['Running'], lines: ['2,864 km since 2021', '689 runs, 5\'33"/km', 'two running apps built'] },
     right: { img: 'assets/img/run/tbilisi.webp' },
+  },
+  music: {
+    label: 'Music', score: '0.94', color: '#c8ff6b', page: 'music',
+    left: { title: ['Music'], lines: ['Guitar for worship songs', 'COUCH WORSHIP', 'Song of Handong #25'] },
+    right: { big: 'GUITAR', small: '2 videos  1 release' },
   },
   contact: {
     label: 'Contact', score: '0.91', color: '#e8edf7', page: 'contact',

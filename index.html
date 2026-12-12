@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Seokwon Kim</title>
-  <meta name="claude:search" content="A personal academic homepage built as an isometric voxel diorama at night: a campus corner with cherry trees, a poster board, an X-ray light box, a self-driving car at a crosswalk and an LED news gantry. Hovering an object draws a 3D detection box and shows a preview on two holographic walls; clicking opens a terminal-style window with About, News, Publications, Research, Education, Awards, Running and Contact. Similar to an interactive 3D portfolio or isometric room homepage.">
+  <meta name="claude:search" content="A personal academic homepage built as an isometric voxel diorama at night: a campus corner with a campfire in the middle, a guitar, a runner at a finish arch, a poster board, an X-ray light box, a self-driving car at a crosswalk and an LED news gantry. Hovering an object draws a 3D detection box and shows a preview on two holographic walls; clicking opens a terminal-style window with About, News, Publications, Research, Education, Awards, Running, Music and Contact. Similar to an interactive 3D portfolio or isometric room homepage.">
   <meta name="description" content="Seokwon Kim — M.S. student at Kyung Hee University (Visual AI Lab) working on 3D perception for autonomous driving and auto-labeling for monocular / multi-view 3D object detection.">
   <meta name="theme-color" content="#1f2757">
   <meta property="og:title" content="Seokwon Kim — a 3D homepage">
@@ -16,7 +16,7 @@
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/dotgothic16-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/nunito-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/style.css?v=20261212b">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261212c">
   <noscript><style>.pages-wrap{position:static!important;display:block!important}.win{position:static!important;display:block!important;opacity:1!important;transform:none!important;max-height:none!important}.page{display:block!important}#stage,.loader,.hud{display:none!important}</style></noscript>
 </head>
 <body>
@@ -41,7 +41,8 @@
       <a href="#/research">Research</a>
       <a href="#/education">Education</a>
       <a href="#/awards">Awards</a>
-      <a href="#/running">Outside the lab</a>
+      <a href="#/running">Running</a>
+      <a href="#/music">Music</a>
       <a href="#/contact">Contact</a>
       <hr>
       <a href="https://isacckim.github.io/" target="_blank" rel="noopener">Classic page ↗</a>
@@ -59,7 +60,7 @@
   <p>Your browser couldn't start the 3D scene, so here is the plain menu.</p>
   <nav>
     <a href="#/about">About me</a><a href="#/news">News</a><a href="#/publications">Publications</a><a href="#/research">Research</a>
-    <a href="#/education">Education</a><a href="#/awards">Awards</a><a href="#/running">Outside the lab</a><a href="#/contact">Contact</a>
+    <a href="#/education">Education</a><a href="#/awards">Awards</a><a href="#/running">Running</a><a href="#/music">Music</a><a href="#/contact">Contact</a>
   </nav>
 </div>
 
@@ -71,6 +72,7 @@
   <a href="#/education" style="--c:#a594ff">Education</a>
   <a href="#/awards" style="--c:#ffd84d">Awards</a>
   <a href="#/running" style="--c:#ff7a59">Running</a>
+  <a href="#/music" style="--c:#c8ff6b">Music</a>
   <a href="#/contact" style="--c:#e8edf7">Contact</a>
 </nav>
 
@@ -380,6 +382,34 @@
         </ul>
       </article>
 
+      <!-- MUSIC -->
+      <article class="page" id="page-music" data-title="music">
+        <h2 class="sec first">Music</h2>
+        <p>Besides research and running, I play guitar for worship music. Here are a few songs I played on.</p>
+        <div class="videos">
+
+        <div class="video" data-yt="qo9TIf2Kdx0">
+          <button class="yt" aria-label="Play: PRODIGAL SONG (feat. 홍이삭), COUCH WORSHIP">
+            <img src="https://i.ytimg.com/vi/qo9TIf2Kdx0/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="play" aria-hidden="true">▶</span>
+          </button>
+          <h3>회중찬양 回中讚揚 · PRODIGAL SONG <span class="muted">(feat. 홍이삭)</span></h3>
+          <p class="where">COUCH WORSHIP · <a href="https://youtu.be/qo9TIf2Kdx0" target="_blank" rel="noopener">Watch on YouTube ↗</a></p>
+        </div>
+
+        <div class="video" data-yt="f8_hAJBMGwk">
+          <button class="yt" aria-label="Play: 살이란 예배, Song of Handong #25">
+            <img src="https://i.ytimg.com/vi/f8_hAJBMGwk/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility='hidden'"><span class="play" aria-hidden="true">▶</span>
+          </button>
+          <h3>조하늘 / 소우주 · 살이란 예배 <span class="muted">[한동의 노래 #25]</span></h3>
+          <p class="where">Song of Handong · Handong Global University · <a href="https://youtu.be/f8_hAJBMGwk" target="_blank" rel="noopener">Watch on YouTube ↗</a></p>
+          <div class="pub-links">
+            <a href="https://vibe.naver.com/album/36020994" target="_blank" rel="noopener">VIBE</a>
+            <a href="https://m.bugs.co.kr/album/20779818" target="_blank" rel="noopener">Bugs</a>
+          </div>
+        </div>
+        </div>
+      </article>
+
       <!-- CONTACT -->
       <article class="page" id="page-contact" data-title="contact">
         <h2 class="sec first">Contact</h2>
@@ -397,6 +427,6 @@
   </section>
 </div>
 
-<script type="module" src="assets/js/main.js?v=20261212b"></script>
+<script type="module" src="assets/js/main.js?v=20261212c"></script>
 </body>
 </html>

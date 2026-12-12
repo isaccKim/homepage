@@ -17,7 +17,8 @@ Plain HTML/CSS/JS with three.js vendored in — **no build step**. Push and GitH
 | Message-sign gantry (scrolls the News list) | News |
 | Books + graduation cap | Education, service, TA |
 | Trophy | Awards |
-| Running shoes + distance board | Outside the lab |
+| Runner heading for the FINISH arch | Running |
+| Guitar + amp by the campfire | Music |
 | Red postbox | Contact |
 
 ## Files
@@ -26,7 +27,7 @@ Plain HTML/CSS/JS with three.js vendored in — **no build step**. Push and GitH
 index.html                 # all page content (each <article class="page"> is one window)
 assets/css/style.css       # styles
 assets/js/objects.js       # labels, colours and wall texts for each object  ← edit text here
-assets/js/models.js        # the voxel models (procedural, 48 x 48 grid)
+assets/js/models.js        # the voxel models (procedural, 80 x 80 grid)
 assets/js/main.js          # scene, lights, walls, detection boxes, routing
 assets/js/vendor/          # three.js r187 + addons bundled into one file (MIT)
 assets/fonts/              # DotGothic16 + Nunito (SIL OFL)
@@ -41,7 +42,7 @@ assets/img/                # profile, paper figures, running photos
   (`data-tags` is `3d` or `med` for the filter tabs).
 - **Change what the walls say**: `objects.js` (`left` = text wall, `right` = image or big text).
 - Links are hash routes, so every section can be shared directly: `#/about`, `#/news`,
-  `#/publications`, `#/publications/med`, `#/research`, `#/education`, `#/awards`, `#/running`, `#/contact`.
+  `#/publications`, `#/publications/med`, `#/research`, `#/education`, `#/awards`, `#/running`, `#/music`, `#/contact`.
 
 ## Cache busting
 

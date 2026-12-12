@@ -1,8 +1,9 @@
-// Voxel models for the diorama. Everything is built procedurally on a 48 x 48 grid.
-// Grid coordinates: x and z run 0..47, y = 0 is the first layer above the ground.
-// The ground's top layer sits at y = -1.
+// Voxel models for the diorama. Everything is built procedurally on an 80 x 80 grid.
+// Grid coordinates: x and z run 0..79, y = 0 is the first layer above the ground.
+// The ground's top layer sits at y = -1. One voxel is VS world units (the tile is 48 wide).
 
-export const N = 48;
+export const N = 80;
+export const VS = 48 / N;
 
 export class Vox {
   constructor() { this.m = new Map(); }
@@ -52,69 +53,66 @@ const C = {
   steel: 0x8d949e, steel2: 0x7b828c, dark: 0x24272e,
 };
 
-// ---------------------------------------------------------------- ground
+// ---------------------------------------------------------------- layout
+// road along the right side, a campfire plaza in the middle, a running track along the front
+export const FIRE = { x: 34, z: 40 };
+const PLAZA_R = 8.6;
+
 export function surfaceType(x, z) {
-  if (x >= 32 && x <= 46) return 'road';
-  if (x >= 28 && x <= 31) return 'walk';
-  if (z >= 42 && z <= 46 && x >= 1 && x <= 26) return 'track';
-  if (z >= 24 && z <= 26 && x >= 3 && x <= 27) return 'path';
+  if (x >= 60 && x <= 74) return 'road';
+  if (x >= 56 && x <= 59) return 'walk';
+  if (z >= 70 && z <= 77 && x >= 2 && x <= 52) return 'track';
+  if (Math.hypot(x - FIRE.x, z - FIRE.z) <= PLAZA_R) return 'plaza';
+  if (z >= 38 && z <= 41 && x >= 42 && x <= 55) return 'path';          // plaza -> sidewalk
+  if (x >= 28 && x <= 31 && z >= 29 && z <= 32) return 'path';          // plaza -> poster
   return 'grass';
 }
 
-const TREES = []; // cherry trees removed
-
 function road(x, z, r) {
-  if (x === 32 || x === 46) return C.gutter;
-  if (z >= 37 && z <= 41 && x >= 34 && x <= 44) return x % 2 === 0 ? C.lineW : vary(pick(r, C.asphalt), r, 0.03);
-  if (z === 35 && x >= 34 && x <= 38) return C.lineW;
-  if (x === 39) return C.lineY;
-  if (x === 33 || x === 45) return z % 4 === 0 ? vary(pick(r, C.asphalt), r, 0.03) : C.lineW;
-  return vary(pick(r, C.asphalt), r, 0.03);
+  const asphalt = () => vary(pick(r, C.asphalt), r, 0.03);
+  if (x === 60 || x === 74) return C.gutter;
+  if (z >= 64 && z <= 68 && x >= 62 && x <= 72) return x % 2 === 0 ? C.lineW : asphalt();
+  if (z === 62 && x >= 61 && x <= 66) return C.lineW;
+  if (x === 67) return C.lineY;
+  if (x === 61 || x === 73) return z % 5 === 0 ? asphalt() : C.lineW;
+  return asphalt();
 }
 
 export function buildGround(r, occupied) {
   const v = new Vox();
-  const nearTree = () => Infinity;
   for (let x = 0; x < N; x++) {
     for (let z = 0; z < N; z++) {
       const t = surfaceType(x, z);
       let top;
       if (t === 'road') top = road(x, z, r);
       else if (t === 'walk') top = C.concrete;
-      else if (t === 'track') {
-        const lane = z === 44 || (x === 20);
-        top = lane ? C.trackLine : vary(pick(r, C.track), r, 0.04);
-      } else if (t === 'path') top = vary(pick(r, C.path), r, 0.03);
+      else if (t === 'track') top = (z === 70 || z === 77 || z === 73 || x === 46) ? C.trackLine : vary(pick(r, C.track), r, 0.04);
+      else if (t === 'plaza') top = r() < 0.12 ? vary(0x9c8c76, r, 0.08) : vary(pick(r, [0x8a6a4a, 0x7f6043, 0x957452]), r, 0.04);
+      else if (t === 'path') top = vary(pick(r, C.path), r, 0.03);
       else {
         top = vary(pick(r, C.grass), r, 0.05);
-        const d = nearTree(x, z);
-        const pPetal = d < 7 ? 0.28 * (1 - d / 7) + 0.03 : 0.012;
         const q = r();
-        if (q < pPetal) top = r() < 0.6 ? C.petal : C.petal2;
-        else if (q < pPetal + 0.012) top = C.yellow;
-        else if (q < pPetal + 0.02) top = C.white;
+        if (q < 0.012) top = C.yellow;
+        else if (q < 0.022) top = C.white;
+        else if (q < 0.028) top = C.petal;
       }
       v.set(x, -1, z, top);
 
-      // raised sidewalk pavers
       if (t === 'walk') {
-        const c = x === 31 ? C.curb : ((x + z) % 2 ? C.paver[0] : C.paver[1]);
+        const c = x === 59 ? C.curb : ((x + z) % 2 ? C.paver[0] : C.paver[1]);
         v.set(x, 0, z, vary(c, r, 0.025));
       }
-
-      // grass tufts
-      if (t === 'grass' && !occupied.has(x + ',' + z) && r() < 0.05 && x > 0 && z > 0) {
+      if (t === 'grass' && !occupied.has(x + ',' + z) && r() < 0.045 && x > 1 && z > 1) {
         v.set(x, 0, z, vary(pick(r, C.tuft), r, 0.06));
       }
 
-      // the cut faces (only the outer ring is ever visible)
       const edge = x === 0 || z === 0 || x === N - 1 || z === N - 1;
       if (!edge) continue;
       for (let y = -2; y >= -6; y--) {
         let c;
         if (y === -2 && (t === 'road' || t === 'walk')) c = vary(pick(r, C.gravel), r, 0.05);
         else if (y === -2 && t === 'track') c = 0x7d3d2e;
-        else if (y >= -4) c = vary(pick(r, C.soil), r, 0.05);
+        else if (y >= -3) c = vary(pick(r, C.soil), r, 0.05);
         else if (y >= -5) c = vary(pick(r, C.soil2), r, 0.05);
         else c = vary(pick(r, C.soil3), r, 0.05);
         if (y < -2 && r() < 0.06) c = vary(C.stone, r, 0.1);
@@ -128,61 +126,72 @@ export function buildGround(r, occupied) {
 // ---------------------------------------------------------------- decor (non-interactive)
 export function buildDecor(r) {
   const s = new Vox(), g = new Vox();
+  const hedge = () => vary(pick(r, C.hedge), r, 0.06);
 
-  // cherry trees
-  for (const t of TREES) {
-    const tall = t.spheres[0][1] - 2;
-    s.box(t.x - 1, 0, t.z - 1, t.x, tall, t.z, (x, y, z) => vary(y % 3 ? C.bark : C.bark2, r, 0.06));
-    // a couple of branches
-    s.box(t.x - 3, tall - 1, t.z, t.x - 2, tall - 1, t.z, C.bark);
-    s.box(t.x + 1, tall, t.z - 1, t.x + 2, tall, t.z - 1, C.bark);
-    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
-    for (const [cx, cy, cz, rad] of t.spheres) {
-      minX = Math.min(minX, Math.floor(cx - rad)); maxX = Math.max(maxX, Math.ceil(cx + rad));
-      minY = Math.min(minY, Math.floor(cy - rad)); maxY = Math.max(maxY, Math.ceil(cy + rad));
-      minZ = Math.min(minZ, Math.floor(cz - rad)); maxZ = Math.max(maxZ, Math.ceil(cz + rad));
-    }
-    for (let x = Math.max(0, minX); x <= Math.min(N - 1, maxX); x++)
-      for (let y = Math.max(2, minY); y <= maxY; y++)
-        for (let z = Math.max(0, minZ); z <= Math.min(N - 1, maxZ); z++) {
-          let best = 1e9;
-          for (const [cx, cy, cz, rad] of t.spheres) best = Math.min(best, Math.hypot(x - cx, (y - cy) * 1.15, z - cz) / rad);
-          if (best > 1) continue;
-          if (best > 0.82 && r() < 0.35) continue; // ragged edge
-          let c = vary(pick(r, C.blossom), r, 0.05);
-          if (r() < 0.04) c = 0xffffff;
-          if (y < 8 && r() < 0.25) c = vary(0xe07fa6, r, 0.05);
-          s.set(x, y, z, c);
-        }
+  // low hedges along the back edges
+  s.box(0, 0, 14, 1, 1, 66, hedge);
+  s.box(8, 0, 0, 40, 1, 1, hedge);
+  // a few round bushes
+  for (const [bx, bz, br] of [[5, 6, 2.6], [50, 5, 2.4], [52, 27, 2.2], [6, 62, 2.3], [50, 58, 2.0]]) {
+    for (let x = Math.floor(bx - br); x <= Math.ceil(bx + br); x++)
+      for (let z = Math.floor(bz - br); z <= Math.ceil(bz + br); z++)
+        for (let y = 0; y <= Math.ceil(br); y++)
+          if (Math.hypot(x - bx, (y + 0.3) * 1.25, z - bz) <= br) s.set(x, y, z, hedge());
   }
 
-  // hedges along the back edges
-  s.box(0, 0, 15, 1, 1, 38, () => vary(pick(r, C.hedge), r, 0.06));
-  s.box(11, 0, 0, 16, 1, 1, () => vary(pick(r, C.hedge), r, 0.06));
+  // campfire: stone ring, crossed logs, embers
+  const { x: fx, z: fz } = FIRE;
+  for (let a = 0; a < 24; a++) {
+    const ang = (a / 24) * Math.PI * 2, x = Math.round(fx + Math.cos(ang) * 3.6), z = Math.round(fz + Math.sin(ang) * 3.6);
+    s.set(x, 0, z, vary(pick(r, [0x8f8a84, 0x7a756f, 0xa39e97]), r, 0.06));
+    if (a % 3 === 0) s.set(x, 1, z, vary(0x8a857f, r, 0.08));
+  }
+  s.box(fx - 2, 0, fz - 2, fx + 2, 0, fz + 2, () => vary(0x2a1c14, r, 0.1));
+  for (const [x, z] of [[fx - 1, fz], [fx + 1, fz + 1], [fx, fz - 1], [fx + 2, fz - 1]]) { s.del(x, 0, z); g.set(x, 0, z, 0xff6a1a); }
+  s.box(fx - 3, 1, fz, fx + 3, 1, fz, (x) => vary(x % 2 ? 0x6b4527 : 0x5a3a22, r, 0.05));
+  s.box(fx, 1, fz - 3, fx, 1, fz + 3, (x, y, z) => vary(z % 2 ? 0x6b4527 : 0x5a3a22, r, 0.05));
+  s.set(fx - 3, 1, fz, 0xc9a173); s.set(fx + 3, 1, fz, 0xc9a173); s.set(fx, 1, fz - 3, 0xc9a173); s.set(fx, 1, fz + 3, 0xc9a173);
 
+  // log seats around the fire
+  const log = (x0, z0, x1, z1) => {
+    s.box(x0, 0, z0, x1, 1, z1, (x, y, z) => vary(y === 1 ? 0x7a4e2c : 0x5f3c22, r, 0.05));
+    if (x0 === x1) { s.box(x0, 0, z0, x0, 1, z0, 0xd2ab7c); s.box(x0, 0, z1, x0, 1, z1, 0xd2ab7c); }
+    else { s.box(x0, 0, z0, x0, 1, z0, 0xd2ab7c); s.box(x1, 0, z0, x1, 1, z0, 0xd2ab7c); }
+  };
+  log(29, 47, 39, 48);
+  log(26, 35, 27, 45);
 
   // street lamp on the sidewalk
-  s.box(29, 1, 20, 29, 13, 20, C.dark);
-  s.box(29, 1, 19, 29, 1, 21, C.dark);
-  s.box(30, 13, 20, 32, 13, 20, C.dark);
-  s.box(32, 12, 20, 33, 12, 20, 0x30343c);
-  g.box(32, 11, 20, 33, 11, 20, 0xffd28a);
+  s.box(57, 1, 36, 57, 13, 36, C.dark);
+  s.box(57, 1, 35, 57, 1, 37, C.dark);
+  s.box(58, 13, 36, 60, 13, 36, C.dark);
+  s.box(60, 12, 36, 61, 12, 36, 0x30343c);
+  g.box(60, 11, 36, 61, 11, 36, 0xffd28a);
 
   // traffic cones on the far lane
-  for (const [cx, cz] of [[42, 11], [42, 15], [43, 19]]) {
+  for (const [cx, cz] of [[70, 23], [70, 27], [71, 31]]) {
     s.box(cx - 1, 0, cz - 1, cx + 1, 0, cz + 1, 0xd65a1e);
     s.set(cx, 1, cz, 0xff7b25); s.set(cx, 2, cz, 0xf4f4f4); s.set(cx, 3, cz, 0xff7b25);
   }
 
-  // bench with a laptop
-  s.box(18, 2, 31, 25, 2, 32, (x) => vary(x % 2 ? 0x9c6b3f : 0x8f6038, r, 0.04));
-  s.box(18, 3, 30, 25, 4, 30, (x, y) => vary(y === 4 ? 0x9c6b3f : 0x8f6038, r, 0.04));
-  for (const lx of [18, 25]) { s.box(lx, 0, 31, lx, 1, 31, C.dark); s.box(lx, 0, 32, lx, 1, 32, C.dark); }
-  s.box(21, 3, 31, 23, 3, 32, 0x9aa1ad);          // laptop base
-  s.box(21, 4, 31, 23, 5, 31, 0x9aa1ad);          // lid
-  g.box(21, 4, 32, 23, 5, 32, 0x2a6f99);          // glowing screen (facing +z)
+  // flames: three frames, swapped quickly for a flicker
+  const flames = [0, 1, 2].map((k) => {
+    const f = new Vox(), rr = rng(97 + k * 13);
+    const col = [0xffe27a, 0xffb43a, 0xff7a22, 0xff4a18];
+    for (let y = 2; y <= 8; y++) {
+      const rad = Math.max(0.4, 2.3 - (y - 2) * 0.36 + (rr() - 0.5) * 0.5);
+      for (let x = fx - 3; x <= fx + 3; x++)
+        for (let z = fz - 3; z <= fz + 3; z++) {
+          const d = Math.hypot(x - fx + (rr() - 0.5) * 0.6, z - fz + (rr() - 0.5) * 0.6);
+          if (d > rad || rr() < 0.12 + (y - 2) * 0.06) continue;
+          const ci = Math.min(3, Math.floor(d / Math.max(rad, 0.01) * 2 + (y - 2) * 0.35));
+          f.set(x, y, z, col[ci]);
+        }
+    }
+    return f;
+  });
 
-  return { s, g };
+  return { s, g, flames, fireLight: [fx, 3, fz] };
 }
 
 // ---------------------------------------------------------------- interactive objects
@@ -326,21 +335,64 @@ export function buildObjects(r) {
     O.awards = { s, g };
   }
 
-  // ---------- running: shoes on the track and a distance board
+  // ---------- running: a runner mid-stride heading for a finish arch on the track
   {
     const s = new Vox(), g = new Vox();
-    const UP = 0xff6b35, UP2 = 0xff8a4d, SOLE = 0xf5f5f5, OUT = 0x26262b;
-    const shoe = (x0, z0) => {
-      s.box(x0, 0, z0, x0 + 4, 0, z0 + 1, (x) => x === x0 + 4 ? OUT : SOLE);
-      s.box(x0, 1, z0, x0 + 4, 1, z0 + 1, (x) => vary(x === x0 + 4 ? UP2 : UP, r, 0.03));
-      s.box(x0, 2, z0, x0 + 2, 2, z0 + 1, (x) => x === x0 + 2 ? 0xffffff : UP);
-      s.set(x0, 3, z0, UP); s.set(x0, 3, z0 + 1, UP);
-      s.set(x0 + 3, 1, z0 + 1, 0xffffff);
-    };
-    shoe(9, 43); shoe(11, 45);
-    s.box(14, 0, 41, 14, 2, 41, C.dark); s.box(19, 0, 41, 19, 2, 41, C.dark);
-    s.box(14, 3, 41, 19, 6, 41, 0x1d2a3a);
-    O.running = { s, g, plane: { center: [16.5, 4.5, 41.5], size: [5.4, 3.6], face: '+z' } };
+    const SKIN = 0xf0c4a0, HAIR = 0x221915, SHIRT = 0xff6b35, SHORTS = 0x1c1f2b, SHOE = 0xf5f5f5, SHOE2 = 0x2f7df0;
+    const c = 33, z0 = 72; // body centre x, body z 72..73 (runs toward +x)
+    // front leg (z 73): thigh forward, shin down, foot planted
+    s.set(c + 1, 5, 73, SHORTS); s.set(c + 2, 4, 73, SKIN); s.set(c + 2, 3, 73, SKIN); s.set(c + 2, 2, 73, SKIN);
+    s.set(c + 2, 1, 73, SHOE2); s.set(c + 2, 0, 73, SHOE); s.set(c + 3, 0, 73, SHOE); s.set(c + 3, 1, 73, SHOE2);
+    // back leg (z 72): pushing off, foot kicked up behind
+    s.set(c - 1, 5, z0, SHORTS); s.set(c - 2, 4, z0, SKIN); s.set(c - 3, 4, z0, SKIN); s.set(c - 4, 5, z0, SKIN);
+    s.set(c - 5, 5, z0, SHOE2); s.set(c - 5, 6, z0, SHOE2); s.set(c - 6, 5, z0, SHOE);
+    // shorts and torso (leaning forward)
+    s.box(c - 1, 6, 72, c + 1, 7, 73, SHORTS);
+    s.box(c - 1, 8, 72, c + 1, 10, 73, () => vary(SHIRT, r, 0.03));
+    s.box(c, 11, 72, c + 2, 12, 73, () => vary(SHIRT, r, 0.03));
+    s.set(c + 1, 9, 73, 0xffffff); s.set(c + 1, 9, 72, 0xffffff); // race bib
+    s.set(c, 9, 73, 0xffffff);
+    // arms: near arm swings back, far arm forward
+    s.set(c - 1, 11, 74, SHIRT); s.set(c - 2, 10, 74, SKIN); s.set(c - 3, 9, 74, SKIN); s.set(c - 3, 10, 74, SKIN);
+    s.set(c + 2, 11, 71, SHIRT); s.set(c + 3, 10, 71, SKIN); s.set(c + 4, 11, 71, SKIN);
+    // head
+    s.box(c, 13, 71, c + 3, 16, 74, (x, y, z) => {
+      if (y === 16 || x === c) return HAIR;
+      if (y === 15) return 0xffffff;                 // headband
+      return SKIN;
+    });
+    s.set(c + 3, 14, 72, 0x1b1b1b); s.set(c + 3, 14, 74, 0x1b1b1b); // eyes (facing +x)
+    s.set(c + 3, 13, 73, 0xd9907a);
+
+    // finish arch over the track
+    const POST = 0xe9edf2;
+    s.box(46, 0, 69, 46, 11, 69, POST); s.box(46, 0, 78, 46, 11, 78, POST);
+    s.box(45, 0, 69, 47, 0, 69, 0x9aa1ad); s.box(45, 0, 78, 47, 0, 78, 0x9aa1ad);
+    s.box(46, 10, 69, 46, 13, 78, (x, y, z) => (y === 10 || y === 13 || z === 69 || z === 78) ? POST : 0x15192a);
+    O.running = { s, g, plane: { center: [46.5, 11.5, 73.5], size: [8, 2], face: '+x' } };
+  }
+
+  // ---------- music: an acoustic guitar on a stand and a small amp by the fire
+  {
+    const s = new Vox(), g = new Vox();
+    const TOP = 0xe2b072, SIDE = 0x9a5a2e, NECK = 0x5a3520, HEAD = 0x3a2416, DARK = 0x1a1a1e;
+    const cx = 46, zf = 34; // guitar front face z = 34, body z 33..34
+    const rows = { 2: [44, 48], 3: [43, 49], 4: [43, 49], 5: [43, 49], 6: [44, 48], 7: [45, 47], 8: [44, 48], 9: [44, 48], 10: [45, 47] };
+    for (const [y, [x0, x1]] of Object.entries(rows))
+      for (let x = x0; x <= x1; x++) { s.set(x, +y, 33, SIDE); s.set(x, +y, zf, (x === x0 || x === x1) ? SIDE : vary(TOP, r, 0.03)); }
+    s.set(cx, 8, zf, DARK); s.set(cx, 9, zf, DARK);                 // sound hole
+    s.box(cx - 1, 4, zf, cx + 1, 4, zf, 0x4a2a17);                  // bridge
+    s.box(cx, 11, zf, cx, 19, zf, NECK);
+    s.box(cx - 1, 20, zf, cx + 1, 22, zf, HEAD);
+    s.set(cx - 2, 21, zf, 0xc9ccd2); s.set(cx + 2, 21, zf, 0xc9ccd2); s.set(cx - 2, 20, zf, 0xc9ccd2); s.set(cx + 2, 20, zf, 0xc9ccd2);
+    // stand
+    s.box(44, 0, 33, 44, 1, 33, DARK); s.box(48, 0, 33, 48, 1, 33, DARK); s.box(44, 1, 34, 48, 1, 34, DARK);
+    s.box(cx, 2, 32, cx, 14, 32, DARK); s.box(cx, 0, 31, cx, 1, 31, DARK);
+    // amp
+    s.box(50, 0, 32, 54, 4, 35, (x, y, z) => (z === 35 && y >= 1 && y <= 3 && x >= 51 && x <= 53) ? 0x3b3d44 : 0x1c1c20);
+    s.box(51, 4, 35, 53, 4, 35, 0xd9b16a);
+    g.set(53, 4, 35, 0xff4040);
+    O.music = { s, g };
   }
 
   // ---------- contact: a red Korean postbox on the sidewalk
@@ -354,6 +406,25 @@ export function buildObjects(r) {
     s.set(31, 3, 35, 0xffffff); s.set(31, 3, 34, 0xffffff);
     O.contact = { s, g };
   }
+
+  // move the original 48-grid objects to their places on the 80 grid
+  const move = (o, dx, dz) => {
+    for (const k of ['s', 'g']) {
+      const nv = new Vox();
+      for (const [x, y, z, c] of o[k].list()) nv.set(x + dx, y, z + dz, c);
+      o[k] = nv;
+    }
+    if (o.plane) o.plane = { ...o.plane, center: [o.plane.center[0] + dx, o.plane.center[1], o.plane.center[2] + dz] };
+    if (o.lidar) o.lidar = [o.lidar[0] + dx, o.lidar[1], o.lidar[2] + dz];
+  };
+  move(O.about, 8, 4);
+  move(O.publications, 8, 4);
+  move(O.medical, 18, 2);
+  move(O.research, 28, 27);
+  move(O.news, 28, 9);
+  move(O.education, 3, 22);
+  move(O.awards, 7, 25);
+  move(O.contact, 28, 30);
 
   return O;
 }

@@ -1,11 +1,11 @@
 import * as THREE from './vendor/three-bundle.min.js';
-import { N, rng, buildGround, buildDecor, buildObjects } from './models.js';
+import { N, VS, rng, buildGround, buildDecor, buildObjects } from './models.js';
 import { OBJECTS, WALL_DEFAULT } from './objects.js';
 
 const OFF = (N - 1) / 2;          // grid -> world offset (voxel centres)
-const HALF = N / 2;               // half the tile size in world units
+const HALF = (N * VS) / 2;        // half the tile size in world units (24)
 const WALL_H = 24;
-const BOTTOM = -6.5;
+const BOTTOM = -6.5 * VS;
 const BG = 0x1f2757;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
@@ -53,6 +53,8 @@ function setupPages() {
   }
   function close(silent) {
     if (wrap.hidden) return;
+    document.querySelectorAll('.video iframe').forEach((f) => f.remove()); // stop playback
+    document.querySelectorAll('.video').forEach((v) => { if (!v.querySelector('.yt')) v.prepend(v._btn); });
     wrap.hidden = true;
     document.body.classList.remove('win-open');
     document.title = 'Seokwon Kim';
@@ -92,6 +94,14 @@ function setupPages() {
     b.previousElementSibling.hidden = false; b.remove();
   }));
 
+  // music: load the YouTube player only when asked
+  document.querySelectorAll('.video .yt').forEach((b) => { b.closest('.video')._btn = b; b.addEventListener('click', () => {
+    const id = b.closest('.video').dataset.yt, f = document.createElement('iframe');
+    f.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+    f.title = b.getAttribute('aria-label'); f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
+    b.replaceWith(f);
+  }); });
+
   route();
   return { go, isOpen: () => !wrap.hidden };
 }
@@ -122,7 +132,7 @@ function pixelate(img, sx, sy, sw, sh, w, h) {
   g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
   return c;
 }
-const toWorld = (x, y, z) => new THREE.Vector3(x - OFF, y, z - OFF);
+const toWorld = (x, y, z) => new THREE.Vector3((x - OFF) * VS, y * VS, (z - OFF) * VS);
 
 /* =====================================================================
    Holographic walls
@@ -130,12 +140,12 @@ const toWorld = (x, y, z) => new THREE.Vector3(x - OFF, y, z - OFF);
 class Wall {
   constructor(side, images) {
     this.side = side; this.images = images; this.cache = new Map();
-    this.c = makeCanvas(1024, Math.round(1024 * WALL_H / N)); this.g = this.c.getContext('2d');
+    this.c = makeCanvas(1024, Math.round(1024 * WALL_H / (2 * HALF))); this.g = this.c.getContext('2d');
     this.tex = new THREE.CanvasTexture(this.c);
     this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
     const mat = new THREE.MeshBasicMaterial({ map: this.tex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     mat.color.setScalar(1.35);
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(N, WALL_H), mat);
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2 * HALF, WALL_H), mat);
     this.mesh.renderOrder = 5;
     if (side === 'left') { this.mesh.rotation.y = Math.PI / 2; this.mesh.position.set(-HALF, WALL_H / 2 - 0.5, 0); }
     else this.mesh.position.set(0, WALL_H / 2 - 0.5, -HALF);
@@ -153,7 +163,7 @@ class Wall {
     if (p >= 1) this.anim = false;
   }
   grid(g) {
-    const W = this.c.width, H = this.c.height, step = W / (N / 2);
+    const W = this.c.width, H = this.c.height, step = W / HALF;
     g.clearRect(0, 0, W, H);
     const fill = g.createLinearGradient(0, 0, 0, H);
     fill.addColorStop(0, 'rgba(80,190,255,0.10)'); fill.addColorStop(1, 'rgba(80,190,255,0.03)');
@@ -321,6 +331,16 @@ function ledTexture(text) {
   return { tex, draw };
 }
 
+function bannerTexture() {
+  const c = makeCanvas(800, 200), g = c.getContext('2d');
+  g.fillStyle = '#15192a'; g.fillRect(0, 0, 800, 200);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 8; j++) { g.fillStyle = (i + j) % 2 ? '#ffffff' : '#15192a'; g.fillRect(j * 12 + (j > 3 ? 704 : 0) + (j > 3 ? -48 : 0), i * 50, 12, 50); }
+  g.fillStyle = '#ffd36b'; g.font = '104px DotGothic16'; g.textAlign = 'center'; g.fillText('FINISH', 400, 110);
+  g.fillStyle = '#e8ecff'; g.font = '40px DotGothic16'; g.fillText('2,864 km since 2021', 400, 172);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function signTexture() {
   const c = makeCanvas(300, 200), g = c.getContext('2d');
   g.fillStyle = '#132033'; g.fillRect(0, 0, 300, 200);
@@ -398,12 +418,11 @@ async function init() {
   const point = (color, intensity, dist, x, y, z) => {
     const l = new THREE.PointLight(color, intensity, dist, 1.6); l.position.copy(toWorld(x, y, z)); scene.add(l); return l;
   };
-  point(0xffc46b, 70, 26, 32.5, 9.5, 20);      // street lamp
-  point(0x8fdcff, 10, 7, 22, 5, 34);           // laptop
-  point(0xbfe6ff, 22, 11, 27.5, 7, 12.5);      // x-ray box
-  const ledLight = point(0xffa640, 26, 14, 39, 10, 9);
-  const head = new THREE.SpotLight(0xfff0c8, 160, 26, 0.55, 0.7, 1.4);
-  head.position.copy(toWorld(36, 2.2, 33)); head.target.position.copy(toWorld(36, -1, 44));
+  point(0xffc46b, 60, 22, 60.5, 9.5, 36);      // street lamp
+  point(0xbfe6ff, 18, 9, 45.5, 7, 14.5);       // x-ray box
+  const ledLight = point(0xffa640, 22, 12, 67, 10, 18);
+  const head = new THREE.SpotLight(0xfff0c8, 120, 20, 0.55, 0.7, 1.4);
+  head.position.copy(toWorld(64, 2.2, 60)); head.target.position.copy(toWorld(64, -1, 72));
   scene.add(head, head.target);
 
   // ---------------- voxels
@@ -413,7 +432,7 @@ async function init() {
     const mesh = new THREE.InstancedMesh(BOX, mat, list.length);
     const m = new THREE.Matrix4(), col = new THREE.Color();
     list.forEach(([x, y, z, c], i) => {
-      m.makeTranslation(x - OFF, y, z - OFF); mesh.setMatrixAt(i, m);
+      m.makeScale(VS, VS, VS).setPosition((x - OFF) * VS, y * VS, (z - OFF) * VS); mesh.setMatrixAt(i, m);
       col.setHex(c); if (k !== 1) col.multiplyScalar(k); mesh.setColorAt(i, col);
     });
     mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
@@ -434,6 +453,10 @@ async function init() {
   const decorMesh = instanced(decor.s, solidMat());
   decorMesh.castShadow = decorMesh.receiveShadow = true; scene.add(decorMesh);
   scene.add(instanced(decor.g, glowMat, 2.5));
+  const flames = decor.flames.map((f) => { const m = instanced(f, glowMat, 2.2); m.visible = false; scene.add(m); return m; });
+  flames[0].visible = true;
+  const fireLight = new THREE.PointLight(0xff8a35, 90, 26, 1.5); fireLight.position.copy(toWorld(...decor.fireLight)); scene.add(fireLight);
+  let flameIdx = 0, flameT = 0;
 
   // ---------------- canvas-textured planes
   const poster = posterTexture(images['assets/img/pub/monosaod.webp']);
@@ -446,7 +469,7 @@ async function init() {
     publications: () => new THREE.MeshStandardMaterial({ map: poster, emissiveMap: poster, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.9 }),
     medical: () => { const m = new THREE.MeshBasicMaterial({ map: xray.tex }); m.color.setScalar(1.6); return m; },
     news: () => { const m = new THREE.MeshBasicMaterial({ map: led.tex }); m.color.setScalar(2.0); return m; },
-    running: () => { const m = new THREE.MeshBasicMaterial({ map: signTexture() }); m.color.setScalar(1.15); return m; },
+    running: () => { const m = new THREE.MeshBasicMaterial({ map: bannerTexture() }); m.color.setScalar(1.15); return m; },
   };
 
   // ---------------- interactive objects
@@ -465,23 +488,23 @@ async function init() {
     const glow = instanced(v.g, glowMat, 3); if (glow) group.add(glow);
     const box = new THREE.Box3();
     for (const [x, y, z] of [...v.s.list(), ...v.g.list()]) box.expandByPoint(toWorld(x, y, z));
-    box.min.subScalar(0.5); box.max.addScalar(0.5);
+    box.min.subScalar(0.5 * VS); box.max.addScalar(0.5 * VS);
     if (v.plane) {
       const { center, size, face } = v.plane;
-      const pm = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), planeMat[id]());
+      const pm = new THREE.Mesh(new THREE.PlaneGeometry(size[0] * VS, size[1] * VS), planeMat[id]());
       pm.position.copy(toWorld(...center));
       if (face === '+x') { pm.rotation.y = Math.PI / 2; pm.position.x += 0.02; } else pm.position.z += 0.02;
       group.add(pm);
     }
     if (v.lidar) {
-      const lid = new THREE.Group(); lid.position.copy(toWorld(...v.lidar));
+      const lid = new THREE.Group(); lid.position.copy(toWorld(...v.lidar)); lid.scale.setScalar(VS);
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.85, 20), new THREE.MeshStandardMaterial({ color: 0x24272e, roughness: 0.4, metalness: 0.4 }));
       body.castShadow = true;
       const ringM = new THREE.MeshBasicMaterial({ color: 0x5fe8ff }); ringM.color.multiplyScalar(3);
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.08, 6, 28), ringM); ring.rotation.x = Math.PI / 2;
       const eye = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.4, 0.55), ringM); eye.position.x = 0.86;
       lid.add(body, ring, eye); group.add(lid); v.lidarMesh = lid;
-      box.max.y = Math.max(box.max.y, lid.position.y + 0.5);
+      box.max.y = Math.max(box.max.y, lid.position.y + 0.5 * VS);
     }
     scene.add(group);
     group.traverse((o) => { if (o.isMesh) { o.userData.id = id; pickables.push(o); } });
@@ -525,7 +548,7 @@ async function init() {
   scene.add(walls.left.mesh, walls.right.mesh);
   walls.left.show(WALL_DEFAULT.left); walls.right.show(WALL_DEFAULT.right);
   {
-    const H = WALL_H - 0.5, B = -0.5;
+    const H = WALL_H - 0.5, B = -0.5 * VS;
     const pts = [
       [-HALF, B, HALF, -HALF, H, HALF], [-HALF, B, -HALF, -HALF, H, -HALF], [HALF, B, -HALF, HALF, H, -HALF],
       [-HALF, H, HALF, -HALF, H, -HALF], [-HALF, H, -HALF, HALF, H, -HALF],
@@ -560,7 +583,7 @@ async function init() {
   // ---------------- LiDAR rings on the ground
   const lidarRings = [];
   {
-    const c = toWorld(36, 0, 27.5), n = 260;
+    const c = toWorld(64, 0, 54.5), n = 300;
     for (let i = 0; i < 3; i++) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -726,9 +749,9 @@ async function init() {
       o.pop = Math.max(0, o.pop - dt * 5);
       o.hov += ((hovered === o.id ? 1 : 0) - o.hov) * Math.min(1, dt * 12);
       o.mat.emissive.copy(o.color).multiplyScalar(0.16 * o.hov);
-      o.group.position.y = 0.3 * o.hov;
+      o.group.position.y = 0.25 * o.hov;
       if (o.det.userData.y0 === undefined) o.det.userData.y0 = o.det.position.y;
-      o.det.position.y = o.det.userData.y0 + 0.3 * o.hov;
+      o.det.position.y = o.det.userData.y0 + 0.25 * o.hov;
       const sc = 1 + 0.14 * o.pop * o.pop;
       o.det.scale.setScalar(sc);
       o.lmat.opacity = o.vis;
@@ -758,18 +781,21 @@ async function init() {
     if (xs !== lastXray) { lastXray = xs; xray.draw(xs === 0); }
 
     for (const ring of lidarRings) {
-      const k = ((t * 0.45 + ring.phase) % 1), rad = 1.2 + k * 22;
+      const k = ((t * 0.45 + ring.phase) % 1), rad = 1 + k * 16;
       const a = ring.geo.attributes.position.array;
       for (let j = 0; j < ring.n; j++) {
         const ang = (j / ring.n) * Math.PI * 2;
         const x = ring.c.x + Math.cos(ang) * rad, z = ring.c.z + Math.sin(ang) * rad;
         const inside = Math.abs(x) < HALF - 0.1 && Math.abs(z) < HALF - 0.1;
-        a[j * 3] = x; a[j * 3 + 1] = inside ? -0.44 : -999; a[j * 3 + 2] = z;
+        a[j * 3] = x; a[j * 3 + 1] = inside ? -0.27 : -999; a[j * 3 + 2] = z;
       }
       ring.geo.attributes.position.needsUpdate = true;
       ring.m.opacity = reduceMotion ? 0 : (1 - k) * 0.85;
     }
     petals.update(dt, t);
+    flameT += dt;
+    if (flameT > 0.11) { flameT = 0; flames[flameIdx].visible = false; flameIdx = (flameIdx + 1 + Math.floor(Math.random() * 2)) % flames.length; flames[flameIdx].visible = true; }
+    fireLight.intensity = 80 + Math.sin(t * 13) * 12 + Math.sin(t * 7.3) * 10;
 
     composer.render();
     if (!loaderGone) { loaderGone = true; const l = $('#loader'); l.classList.add('done'); setTimeout(() => l.remove(), 700); }
