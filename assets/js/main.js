@@ -403,6 +403,9 @@ async function init() {
   composer.setPixelRatio(DPR);
   composer.addPass(new THREE.RenderPass(scene, camera));
   const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), innerWidth < 640 ? 0.32 : 0.6, 0.5, 0.9);
+  const outline = new THREE.OutlinePass(new THREE.Vector2(innerWidth, innerHeight), scene, camera);
+  outline.edgeStrength = 5; outline.edgeGlow = 0.7; outline.edgeThickness = 1.6; outline.pulsePeriod = reduceMotion ? 0 : 1.4;
+  composer.addPass(outline);
   composer.addPass(bloom);
   composer.addPass(new THREE.OutputPass());
 
@@ -518,9 +521,8 @@ async function init() {
     const geo = new THREE.LineSegmentsGeometry(); geo.setPositions(pos);
     const lmat = new THREE.LineMaterial({ color: new THREE.Color(cfg.color), linewidth: 2.2, transparent: true, opacity: 0, depthTest: false, depthWrite: false });
     lmat.color.multiplyScalar(1.5);
-    lineMats.push(lmat);
     const line = new THREE.LineSegments2(geo, lmat); line.renderOrder = 999; line.frustumCulled = false;
-    const det = new THREE.Group(); det.position.copy(c); det.add(line); det.visible = false; scene.add(det);
+    const det = new THREE.Group(); det.position.copy(c); det.visible = false; scene.add(det);
     const local = corners.map((q) => new THREE.Vector3(...q));
     const hb = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), hitMat);
     hb.position.copy(c); hb.userData.id = id; hitBoxes.push(hb); scene.add(hb);
@@ -638,7 +640,7 @@ async function init() {
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + ((padT - padB) / 2) * s;
     Object.assign(camera, { left: cx - (w * s) / 2, right: cx + (w * s) / 2, top: cy + (h * s) / 2, bottom: cy - (h * s) / 2 });
     camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h);
+    renderer.setSize(w, h, false); composer.setSize(w, h);
     lineMats.forEach((m) => m.resolution.set(w, h));
   }
   fit();
@@ -670,8 +672,9 @@ async function init() {
     hovered = id;
     canvas.classList.toggle('pointer', !!id);
     clearTimeout(wallTimer);
-    if (id) { walls.left.show(OBJECTS[id].left); walls.right.show(OBJECTS[id].right); byId[id].pop = 1; }
-    else wallTimer = setTimeout(() => { if (!hovered) { walls.left.show(WALL_DEFAULT.left); walls.right.show(WALL_DEFAULT.right); } }, 260);
+    tourNext = performance.now() + 2600;           // the tour waits while the visitor is exploring
+    if (id) { tourId = null; showWalls(id); }
+    else wallTimer = setTimeout(() => { if (!hovered && !tourId) showWalls(null); }, 260);
   }
   function open(id) {
     const cfg = OBJECTS[id];
@@ -698,10 +701,19 @@ async function init() {
     t.x = THREE.MathUtils.clamp(t.x, -18, 18); t.z = THREE.MathUtils.clamp(t.z, -18, 18); t.y = THREE.MathUtils.clamp(t.y, -2, 18);
   });
 
-  // ---------------- intro "detector" sweep + HUD
-  const hud = $('#hud');
-  let introT0 = reduceMotion ? -1 : null;
-  const introOn = (i, t) => introT0 !== null && introT0 >= 0 && t > introT0 + i * 0.13 && t < introT0 + 3.0; // t = wall-clock seconds
+  // ---------------- idle tour: objects take turns glowing, with their preview on the walls
+  const TOUR = ['about', 'publications', 'medical', 'news', 'research', 'contact', 'music', 'running', 'awards', 'education', null];
+  let tourId = null, tourIdx = -1, tourNext = performance.now() + 3200;
+  function showWalls(id) {
+    walls.left.show(id ? OBJECTS[id].left : WALL_DEFAULT.left); walls.right.show(id ? OBJECTS[id].right : WALL_DEFAULT.right);
+  }
+  function tourStep(now) {
+    if (hovered || showAll || router.isOpen() || now < tourNext) return;
+    tourIdx = (tourIdx + 1) % TOUR.length; tourId = TOUR[tourIdx];
+    tourNext = now + (tourId ? 2800 : 3600);
+    showWalls(tourId);
+  }
+  let lastSel = '';
 
   // keep visible labels from overlapping: lowest first, push the others up
   function placeLabels() {
@@ -735,14 +747,18 @@ async function init() {
     controls.update();
     if (needPick && pointerIn && !router.isOpen()) { needPick = false; setHover(pick()); }
 
-    if (introT0 === null) {
-      introT0 = now / 1000 + 0.5;
-      setTimeout(() => { hud.textContent = `detector ▸ ${objs.length} objects found`; hud.classList.add('show'); }, 500);
-      setTimeout(() => hud.classList.remove('show'), 4200);
+    tourStep(now);
+    const active = hovered || tourId;
+    const sel = showAll ? 'all' : (active || '');
+    if (sel !== lastSel) {
+      lastSel = sel;
+      outline.selectedObjects = showAll ? objs.map((o) => o.group) : active ? [byId[active].group] : [];
+      const col = showAll ? new THREE.Color(0xffe9a8) : active ? byId[active].color.clone().lerp(new THREE.Color(0xffffff), 0.25) : new THREE.Color(0xffffff);
+      outline.visibleEdgeColor.copy(col); outline.hiddenEdgeColor.copy(col).multiplyScalar(0.55);
     }
 
     objs.forEach((o, i) => {
-      const want = showAll || hovered === o.id || introOn(i, now / 1000) ? 1 : 0;
+      const want = showAll || active === o.id ? 1 : 0;
       if (want && !o.want) o.pop = 1;
       o.want = want;
       o.vis += (want - o.vis) * Math.min(1, dt * 14);
@@ -754,19 +770,18 @@ async function init() {
       o.det.position.y = o.det.userData.y0 + 0.25 * o.hov;
       const sc = 1 + 0.14 * o.pop * o.pop;
       o.det.scale.setScalar(sc);
-      o.lmat.opacity = o.vis;
-      o.det.visible = o.vis > 0.01;
 
       // label anchor: top-left corner of the projected box
       const on = want === 1;
       o.label.classList.toggle('on', on);
       o.label.tabIndex = showAll ? 0 : -1;
       if (o.vis > 0.01) {
-        let mx = Infinity, my = Infinity;
+        let x0 = Infinity, x1 = -Infinity, my = Infinity;
         for (const q of o.local) {
-          v3.copy(q).multiplyScalar(sc).add(o.det.position).project(camera);
-          mx = Math.min(mx, (v3.x * 0.5 + 0.5) * W()); my = Math.min(my, (-v3.y * 0.5 + 0.5) * Hh());
+          v3.copy(q).add(o.det.position).project(camera);
+          const sx = (v3.x * 0.5 + 0.5) * W(); x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); my = Math.min(my, (-v3.y * 0.5 + 0.5) * Hh());
         }
+        const mx = (x0 + x1) / 2 - (o.lw || 60) / 2; my -= 6;
         o.ax = mx; o.ay = my;
       }
       if (o.lidar) o.lidar.rotation.y = t * 4;

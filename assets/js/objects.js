@@ -9,7 +9,7 @@ export const WALL_DEFAULT = {
   },
   right: {
     title: ['Hover over it'],
-    lines: ['to run the detector.', 'Click a box to open.'],
+    lines: ['to see where it leads.', 'Click to open it.'],
   },
 };
 
