@@ -61,10 +61,7 @@ export function surfaceType(x, z) {
   return 'grass';
 }
 
-const TREES = [
-  { x: 7, z: 7, spheres: [[7, 12, 7, 5.6], [3.5, 10.5, 9, 3.4], [10.5, 10.5, 4.5, 3.4], [8, 15.5, 8.5, 3.6], [4.5, 13, 4, 3.2]] },
-  { x: 21, z: 3, spheres: [[21, 10, 4, 3.9], [18, 9, 3.5, 2.8], [24, 9.5, 5, 2.6], [21.5, 12.5, 3.5, 2.7]] },
-];
+const TREES = []; // cherry trees removed
 
 function road(x, z, r) {
   if (x === 32 || x === 46) return C.gutter;
@@ -77,7 +74,7 @@ function road(x, z, r) {
 
 export function buildGround(r, occupied) {
   const v = new Vox();
-  const nearTree = (x, z) => Math.min(...TREES.map(t => Math.hypot(x - t.x, z - t.z)));
+  const nearTree = () => Infinity;
   for (let x = 0; x < N; x++) {
     for (let z = 0; z < N; z++) {
       const t = surfaceType(x, z);
@@ -91,7 +88,7 @@ export function buildGround(r, occupied) {
       else {
         top = vary(pick(r, C.grass), r, 0.05);
         const d = nearTree(x, z);
-        const pPetal = d < 7 ? 0.28 * (1 - d / 7) + 0.03 : 0.025;
+        const pPetal = d < 7 ? 0.28 * (1 - d / 7) + 0.03 : 0.012;
         const q = r();
         if (q < pPetal) top = r() < 0.6 ? C.petal : C.petal2;
         else if (q < pPetal + 0.012) top = C.yellow;
@@ -162,9 +159,7 @@ export function buildDecor(r) {
   // hedges along the back edges
   s.box(0, 0, 15, 1, 1, 38, () => vary(pick(r, C.hedge), r, 0.06));
   s.box(11, 0, 0, 16, 1, 1, () => vary(pick(r, C.hedge), r, 0.06));
-  for (let i = 0; i < 18; i++) { // petals stuck on the hedges
-    const z = 15 + Math.floor(r() * 24); s.set(r() < 0.5 ? 0 : 1, 1, z, C.petal);
-  }
+
 
   // street lamp on the sidewalk
   s.box(29, 1, 20, 29, 13, 20, C.dark);
